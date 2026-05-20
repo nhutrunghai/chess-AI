@@ -6,11 +6,12 @@ from engine import *
 
 # --- Cấu hình Kích thước & Màu sắc ---
 BOARD_WIDTH = 720  # Tăng độ rộng bàn cờ để ô vuông to ra
-UI_WIDTH = 220
-WIDTH = BOARD_WIDTH + UI_WIDTH
-HEIGHT = BOARD_WIDTH
+BOTTOM_BAR_HEIGHT = 120
+WIDTH = BOARD_WIDTH
+HEIGHT = BOARD_WIDTH + BOTTOM_BAR_HEIGHT
 TILE = BOARD_WIDTH // 8  # TILE lúc này sẽ là 90x90
 PIECE_SIZE = 80  # Ép cứng kích thước quân cờ giữ nguyên ở 80x80
+BOARD_Y = BOTTOM_BAR_HEIGHT
 
 # Bảng màu cao cấp (Phong cách Modern Wood)
 COLOR_LIGHT = (238, 238, 210)
@@ -38,7 +39,7 @@ class AnimatedPiece(arcade.Sprite):
 
         # Lưu vị trí đích đến của quân cờ (Vẫn căn giữa theo kích thước TILE mới)
         self.target_x = c * TILE + TILE // 2
-        self.target_y = (7 - r) * TILE + TILE // 2
+        self.target_y = BOARD_Y + (7 - r) * TILE + TILE // 2
 
         self.center_x = self.target_x
         self.center_y = self.target_y
@@ -75,42 +76,42 @@ class ChessGame(arcade.Window):
         # --- UI Manager ---
         self.manager = arcade.gui.UIManager()
         self.manager.enable()
-        self.v_box = arcade.gui.UIBoxLayout(space_between=15)
+        self.v_box = arcade.gui.UIBoxLayout(vertical=False, space_between=12)
 
         btn_style = {
             "normal": {
                 "font_name": ("calibri", "arial"),
-                "font_size": 15,
-                "font_color": (220, 220, 220),
-                "border_width": 2,
-                "border_color": (65, 68, 76),
-                "bg_color": (45, 48, 56),
+                "font_size": 13,
+                "font_color": (236, 238, 232),
+                "border_width": 1,
+                "border_color": (62, 68, 72),
+                "bg_color": (43, 58, 64),
             },
             "hover": {
                 "font_name": ("calibri", "arial"),
-                "font_size": 15,
+                "font_size": 13,
                 "font_color": arcade.color.WHITE,
-                "border_width": 2,
-                "border_color": (118, 150, 86),
-                "bg_color": (60, 64, 73),
+                "border_width": 1,
+                "border_color": (218, 178, 74),
+                "bg_color": (56, 74, 80),
             },
             "press": {
                 "font_name": ("calibri", "arial"),
-                "font_size": 15,
+                "font_size": 13,
                 "font_color": arcade.color.WHITE,
-                "border_width": 2,
+                "border_width": 1,
                 "border_color": (246, 246, 105),
-                "bg_color": (118, 150, 86),
+                "bg_color": (92, 122, 86),
             }
         }
 
-        self.pause_btn = arcade.gui.UIFlatButton(text="Pause", width=170, style=btn_style)
+        self.pause_btn = arcade.gui.UIFlatButton(text="Tạm dừng", width=92, height=42, style=btn_style)
         self.pause_btn.on_click = self.on_click_pause
 
-        self.rollback_btn = arcade.gui.UIFlatButton(text="Rollback", width=170, style=btn_style)
+        self.rollback_btn = arcade.gui.UIFlatButton(text="Hoàn tác", width=92, height=42, style=btn_style)
         self.rollback_btn.on_click = self.on_click_rollback
 
-        self.new_game_btn = arcade.gui.UIFlatButton(text="New Game", width=170, style=btn_style)
+        self.new_game_btn = arcade.gui.UIFlatButton(text="Ván mới", width=92, height=42, style=btn_style)
         self.new_game_btn.on_click = self.on_click_new_game
 
         self.v_box.add(self.pause_btn)
@@ -118,7 +119,7 @@ class ChessGame(arcade.Window):
         self.v_box.add(self.new_game_btn)
 
         anchor = arcade.gui.UIAnchorLayout()
-        anchor.add(child=self.v_box, anchor_x="right", anchor_y="bottom", align_x=-25, align_y=40)
+        anchor.add(child=self.v_box, anchor_x="right", anchor_y="bottom", align_x=-24, align_y=22)
         self.manager.add(anchor)
 
         self.piece_sprite_list = arcade.SpriteList()
@@ -139,7 +140,7 @@ class ChessGame(arcade.Window):
         self.is_paused = False
         self.last_move = None
         self.is_ai_thinking = False
-        self.pause_btn.text = "Pause"
+        self.pause_btn.text = "Tạm dừng"
         self.sync_sprites()
 
     def rebuild_board_from_log(self):
@@ -159,7 +160,7 @@ class ChessGame(arcade.Window):
     def on_click_pause(self, event):
         if self.game_over: return
         self.is_paused = not self.is_paused
-        self.pause_btn.text = "Continue" if self.is_paused else "Pause"
+        self.pause_btn.text = "Tiếp tục" if self.is_paused else "Tạm dừng"
 
     def on_click_rollback(self, event):
         if len(self.move_log) > 0 and not self.is_ai_thinking:
@@ -174,6 +175,15 @@ class ChessGame(arcade.Window):
     def on_click_new_game(self, event):
         self.reset_game()
 
+    def get_square_name(self, r, c):
+        return f"{chr(97 + c)}{8 - r}"
+
+    def get_last_move_text(self):
+        if not self.last_move:
+            return "--"
+        r1, c1, r2, c2 = self.last_move
+        return f"{self.get_square_name(r1, c1)} > {self.get_square_name(r2, c2)}"
+
     def sync_sprites(self, animate_move=None):
         self.piece_sprite_list.clear()
         for r in range(8):
@@ -183,7 +193,7 @@ class ChessGame(arcade.Window):
                     sprite = AnimatedPiece(piece, self.base_path, r, c)
                     if animate_move and r == animate_move[2] and c == animate_move[3]:
                         sprite.center_x = animate_move[1] * TILE + TILE // 2
-                        sprite.center_y = (7 - animate_move[0]) * TILE + TILE // 2
+                        sprite.center_y = BOARD_Y + (7 - animate_move[0]) * TILE + TILE // 2
                     self.piece_sprite_list.append(sprite)
 
     def on_update(self, delta_time):
@@ -203,28 +213,28 @@ class ChessGame(arcade.Window):
         for r in range(8):
             for c in range(8):
                 current_color = COLOR_LIGHT if (r + c) % 2 == 0 else COLOR_DARK
-                l, b = c * TILE, (7 - r) * TILE
+                l, b = c * TILE, BOARD_Y + (7 - r) * TILE
                 arcade.draw_lrbt_rectangle_filled(l, l + TILE, b, b + TILE, current_color)
 
         # 1.5 Highlight nước đi trước đó
         if self.last_move:
             r1, c1, r2, c2 = self.last_move
             for r, c in [(r1, c1), (r2, c2)]:
-                l, b = c * TILE, (7 - r) * TILE
+                l, b = c * TILE, BOARD_Y + (7 - r) * TILE
                 arcade.draw_lrbt_rectangle_filled(l, l + TILE, b, b + TILE, COLOR_LAST_MOVE)
 
         # 2. Highlight ô đang chọn và gợi ý
         if self.selected:
             r, c = self.selected
-            l, b = c * TILE, (7 - r) * TILE
+            l, b = c * TILE, BOARD_Y + (7 - r) * TILE
             arcade.draw_lrbt_rectangle_filled(l, l + TILE, b, b + TILE, COLOR_SELECTED)
 
         for _, _, r, c in self.valid_moves:
-            cx, cy = c * TILE + TILE // 2, (7 - r) * TILE + TILE // 2
+            cx, cy = c * TILE + TILE // 2, BOARD_Y + (7 - r) * TILE + TILE // 2
             if self.board[r][c] == "":
                 arcade.draw_circle_filled(cx, cy, 14, COLOR_HINT)
             else:
-                l, b = c * TILE, (7 - r) * TILE
+                l, b = c * TILE, BOARD_Y + (7 - r) * TILE
                 arcade.draw_lrbt_rectangle_outline(l, l + TILE, b, b + TILE, COLOR_HINT, 6)
 
         # 3. Vẽ tất cả quân cờ
@@ -237,7 +247,7 @@ class ChessGame(arcade.Window):
             arcade.draw_text(
                 text=str(8 - i),
                 x=4,
-                y=(7 - i) * TILE + TILE - 4,
+                y=BOARD_Y + (7 - i) * TILE + TILE - 4,
                 color=color,
                 font_size=11,
                 bold=True,
@@ -250,7 +260,7 @@ class ChessGame(arcade.Window):
             arcade.draw_text(
                 text=chr(97 + i),
                 x=i * TILE + TILE - 4,
-                y=4,
+                y=BOARD_Y + 4,
                 color=color,
                 font_size=11,
                 bold=True,
@@ -259,48 +269,78 @@ class ChessGame(arcade.Window):
             )
 
         # 4. Vẽ Giao diện Panel bên phải (UI)
-        arcade.draw_lrbt_rectangle_filled(BOARD_WIDTH, WIDTH, 0, HEIGHT, (33, 35, 41))
-        arcade.draw_line(BOARD_WIDTH, 0, BOARD_WIDTH, HEIGHT, (20, 22, 26), 4)
+        arcade.draw_lrbt_rectangle_filled(0, WIDTH, 0, BOTTOM_BAR_HEIGHT, (29, 33, 36))
+        arcade.draw_line(0, BOTTOM_BAR_HEIGHT, WIDTH, BOTTOM_BAR_HEIGHT, (18, 21, 24), 4)
+        arcade.draw_line(0, BOTTOM_BAR_HEIGHT - 3, WIDTH, BOTTOM_BAR_HEIGHT - 3, (60, 75, 71), 1)
 
-        header_y = HEIGHT - 80
-        arcade.draw_lrbt_rectangle_filled(BOARD_WIDTH + 15, WIDTH - 15, header_y, HEIGHT - 15, (45, 48, 56))
-        arcade.draw_lrbt_rectangle_outline(BOARD_WIDTH + 15, WIDTH - 15, header_y, HEIGHT - 15, (65, 68, 76), 2)
-        arcade.draw_text("CHESS AI", BOARD_WIDTH + UI_WIDTH // 2, HEIGHT - 55,
-                         arcade.color.GOLD, 24, font_name="calibri", anchor_x="center", bold=True)
+        arcade.draw_text("TRÍ TUỆ CỜ VUA", 24, 82,
+                         (218, 178, 74), 20, font_name="calibri",
+                         anchor_x="left", anchor_y="center", bold=True)
+        arcade.draw_text("Người chơi vs AI", 26, 56,
+                         (146, 154, 153), 12, font_name="calibri",
+                         anchor_x="left", anchor_y="center")
 
-        status_y = HEIGHT - 140
-        arcade.draw_lrbt_rectangle_filled(BOARD_WIDTH + 15, WIDTH - 15, status_y, status_y + 40, (25, 27, 32))
-
-        if self.is_ai_thinking:
-            alpha = int(175 + 80 * math.sin(self.time_elapsed * 5))
-            arcade.draw_text("AI is thinking...", BOARD_WIDTH + UI_WIDTH // 2, status_y + 12,
-                             (235, 151, 78, alpha), 14, font_name="calibri", anchor_x="center", italic=True, bold=True)
+        if self.game_over:
+            status_text = "Kết thúc"
+            status_color = (235, 97, 80)
+        elif self.is_paused:
+            status_text = "Tạm dừng"
+            status_color = (220, 220, 220)
+        elif self.is_ai_thinking:
+            status_text = "AI đang nghĩ"
+            pulse = int(185 + 60 * math.sin(self.time_elapsed * 5))
+            status_color = (235, 151, 78, pulse)
+        elif is_in_check(self.board, "w", self.move_log):
+            status_text = "Đang bị chiếu"
+            status_color = COLOR_CHECK
         else:
-            arcade.draw_text("Your Turn", BOARD_WIDTH + UI_WIDTH // 2, status_y + 12,
-                             (118, 150, 86), 14, font_name="calibri", anchor_x="center", bold=True)
+            status_text = "Lượt của bạn"
+            status_color = (142, 181, 100)
+
+        arcade.draw_lrbt_rectangle_filled(214, 382, 28, 92, (35, 41, 43))
+        arcade.draw_lrbt_rectangle_outline(214, 382, 28, 92, (61, 69, 70), 1)
+        arcade.draw_text("TRẠNG THÁI", 232, 74,
+                         (132, 141, 141), 9, font_name="calibri",
+                         anchor_x="left", anchor_y="center", bold=True)
+        arcade.draw_text(status_text, 298, 48,
+                         status_color, 17, font_name="calibri",
+                         anchor_x="center", anchor_y="center", bold=True)
+
+        arcade.draw_text("Số nước", 416, 98, (142, 150, 151), 12,
+                         font_name="calibri", anchor_x="left", anchor_y="center")
+        arcade.draw_text(str(len(self.move_log)), 486, 98, (225, 226, 220), 13,
+                         font_name="calibri", anchor_x="left", anchor_y="center", bold=True)
+        arcade.draw_text("AI", 536, 98, (142, 150, 151), 12,
+                         font_name="calibri", anchor_x="left", anchor_y="center")
+        arcade.draw_text("Kết hợp", 562, 98, (218, 178, 74), 13,
+                         font_name="calibri", anchor_x="left", anchor_y="center", bold=True)
+        arcade.draw_text("Nước cuối", 26, 28, (142, 150, 151), 12,
+                         font_name="calibri", anchor_x="left", anchor_y="center")
+        arcade.draw_text(self.get_last_move_text(), 104, 28, (225, 226, 220), 13,
+                         font_name="calibri", anchor_x="left", anchor_y="center", bold=True)
 
         self.manager.draw()
 
         # 5. Thông báo Overlay
         if is_in_check(self.board, "w", self.move_log) and not self.game_over:
-            arcade.draw_text("CHECK!", BOARD_WIDTH // 2 + 2, BOARD_WIDTH // 2 - 2, (0, 0, 0, 150), 50,
+            arcade.draw_text("CHIẾU!", BOARD_WIDTH // 2 + 2, BOARD_Y + BOARD_WIDTH // 2 - 2, (0, 0, 0, 150), 50,
                              anchor_x="center", anchor_y="center", bold=True)
-            arcade.draw_text("CHECK!", BOARD_WIDTH // 2, BOARD_WIDTH // 2, COLOR_CHECK, 50, anchor_x="center",
+            arcade.draw_text("CHIẾU!", BOARD_WIDTH // 2, BOARD_Y + BOARD_WIDTH // 2, COLOR_CHECK, 50, anchor_x="center",
                              anchor_y="center", bold=True)
 
         if self.game_over:
-            arcade.draw_lrbt_rectangle_filled(0, BOARD_WIDTH, 0, BOARD_WIDTH, (0, 0, 0, 190))
-            msg = "YOU WIN" if self.winner == "w" else "YOU LOST" if self.winner == "b" else "DRAW"
+            arcade.draw_lrbt_rectangle_filled(0, BOARD_WIDTH, BOARD_Y, BOARD_Y + BOARD_WIDTH, (0, 0, 0, 190))
+            msg = "BẠN THẮNG" if self.winner == "w" else "BẠN THUA" if self.winner == "b" else "HÒA"
             msg_color = (118, 150, 86) if self.winner == "w" else (235, 97, 80) if self.winner == "b" else (200, 200,
                                                                                                             200)
-            arcade.draw_text(msg, BOARD_WIDTH // 2, BOARD_WIDTH // 2 + 20, msg_color, 55, font_name="calibri",
+            arcade.draw_text(msg, BOARD_WIDTH // 2, BOARD_Y + BOARD_WIDTH // 2 + 20, msg_color, 55, font_name="calibri",
                              anchor_x="center", anchor_y="center", bold=True)
-            arcade.draw_text("Press 'New Game' to restart", BOARD_WIDTH // 2, BOARD_WIDTH // 2 - 30, (200, 200, 200),
+            arcade.draw_text("Bấm 'Ván mới' để chơi lại", BOARD_WIDTH // 2, BOARD_Y + BOARD_WIDTH // 2 - 30, (200, 200, 200),
                              16, anchor_x="center", anchor_y="center")
 
         elif self.is_paused:
-            arcade.draw_lrbt_rectangle_filled(0, BOARD_WIDTH, 0, BOARD_WIDTH, (0, 0, 0, 180))
-            arcade.draw_text("PAUSED", BOARD_WIDTH // 2, BOARD_WIDTH // 2, arcade.color.WHITE, 60, anchor_x="center",
+            arcade.draw_lrbt_rectangle_filled(0, BOARD_WIDTH, BOARD_Y, BOARD_Y + BOARD_WIDTH, (0, 0, 0, 180))
+            arcade.draw_text("TẠM DỪNG", BOARD_WIDTH // 2, BOARD_Y + BOARD_WIDTH // 2, arcade.color.WHITE, 60, anchor_x="center",
                              anchor_y="center", bold=True)
 
     def make_ai_move(self, delta_time):
@@ -336,10 +376,11 @@ class ChessGame(arcade.Window):
         self.is_ai_thinking = False
 
     def on_mouse_press(self, x, y, button, modifiers):
-        if self.game_over or self.is_paused or x > BOARD_WIDTH or self.is_ai_thinking:
+        if self.game_over or self.is_paused or x > BOARD_WIDTH or y < BOARD_Y or self.is_ai_thinking:
             return
 
-        c, r = int(x // TILE), int(7 - (y // TILE))
+        board_y = y - BOARD_Y
+        c, r = int(x // TILE), int(7 - (board_y // TILE))
         if not (0 <= r < 8 and 0 <= c < 8): return
 
         if self.selected is None:

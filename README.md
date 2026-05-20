@@ -23,7 +23,6 @@
 - Độ khó: Cao hơn, có thể điều chỉnh bằng tham số `depth` (sâu hơn thì mạnh hơn nhưng chậm hơn).
 
 ### 3. Hybrid AI
-
 - Hàm: `ai_hybrid(board, color, move_log=[], depth=2, top_n=3)`
 - Ý tưởng: Lấy tất cả nước đi hợp lệ, đánh giá điểm số của từng nước đi bằng Minimax (độ sâu nhỏ hơn), sau đó chọn ngẫu nhiên trong N nước đi tốt nhất. Điều này giúp AI vừa mạnh vừa có tính bất ngờ.
 - Độ khó: Trung bình đến cao, tuỳ vào tham số `depth` và `top_n`.
