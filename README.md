@@ -1,66 +1,106 @@
-# Chess AI Arcade
+<div align="center">
 
-## Giới thiệu
+# ♟️ Chess AI Arcade
 
-Đây là một trò chơi cờ vua sử dụng thư viện Arcade (Python) với nhiều cấp độ AI:
+### Game cờ vua Python với nhiều chế độ AI
 
-- **Random AI**: Máy chọn nước đi hợp lệ một cách ngẫu nhiên.
-- **Minimax AI**: Máy sử dụng thuật toán Minimax (có cắt tỉa Alpha-Beta) để đánh giá và chọn nước đi tốt nhất dựa trên hàm đánh giá bàn cờ.
-- **Hybrid AI**: Máy lấy ra N nước đi tốt nhất theo Minimax, sau đó chọn ngẫu nhiên trong số đó. Điều này giúp AI vừa mạnh vừa khó đoán.
+![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![Arcade](https://img.shields.io/badge/Python_Arcade-7C3AED?style=for-the-badge)
+![AI](https://img.shields.io/badge/Game_AI-111827?style=for-the-badge)
+![Minimax](https://img.shields.io/badge/Minimax_AlphaBeta-F59E0B?style=for-the-badge)
 
-## Cách hoạt động của các thuật toán
+</div>
 
-### 1. Random AI
+---
 
-- Hàm: `random_ai(board, color, move_log=[])`
-- Ý tưởng: Lấy tất cả nước đi hợp lệ, nếu có nước ăn quân thì ưu tiên chọn ngẫu nhiên trong số đó, nếu không thì chọn ngẫu nhiên bất kỳ nước đi nào.
-- Độ khó: Dễ, dễ bị bắt bài.
+## 🎮 Giới thiệu
 
-### 2. Minimax AI
+**Chess AI Arcade** là trò chơi cờ vua xây dựng bằng Python và thư viện Arcade. Dự án tập trung vào việc triển khai logic cờ vua, giao diện game 2D và nhiều chiến thuật AI khác nhau.
 
-- Hàm: `minimax_ai(board, color, move_log=[], depth=2)`
-- Ý tưởng: Sử dụng thuật toán Minimax với cắt tỉa Alpha-Beta để duyệt các nước đi có thể xảy ra đến một độ sâu nhất định (depth). Mỗi trạng thái bàn cờ được đánh giá bằng hàm `evaluate_board`, dựa trên tổng giá trị các quân cờ.
-- Độ khó: Cao hơn, có thể điều chỉnh bằng tham số `depth` (sâu hơn thì mạnh hơn nhưng chậm hơn).
+---
 
-### 3. Hybrid AI
-- Hàm: `ai_hybrid(board, color, move_log=[], depth=2, top_n=3)`
-- Ý tưởng: Lấy tất cả nước đi hợp lệ, đánh giá điểm số của từng nước đi bằng Minimax (độ sâu nhỏ hơn), sau đó chọn ngẫu nhiên trong N nước đi tốt nhất. Điều này giúp AI vừa mạnh vừa có tính bất ngờ.
-- Độ khó: Trung bình đến cao, tuỳ vào tham số `depth` và `top_n`.
+## 🤖 Các chế độ AI
 
-## Cách chọn AI
+| AI | Cách hoạt động | Độ khó |
+|---|---|---|
+| 🎲 Random AI | Chọn nước đi hợp lệ ngẫu nhiên | Dễ |
+| 🧠 Minimax AI | Duyệt cây nước đi bằng Minimax + Alpha-Beta pruning | Khó hơn |
+| ⚖️ Hybrid AI | Lấy top nước đi tốt rồi chọn ngẫu nhiên để khó đoán | Trung bình/cao |
 
-Trong file `main.py`, bạn có thể thay đổi biến `AI_TYPE` trong hàm `on_mouse_press`:
+---
 
-```python
-AI_TYPE = "random"  # hoặc "minimax", "hybrid"
+## 🧩 Cách AI ra quyết định
+
+```text
+Lấy danh sách nước đi hợp lệ
+        ↓
+Đánh giá trạng thái bàn cờ
+        ↓
+Tìm nước đi tốt nhất theo chiến thuật AI
+        ↓
+Cập nhật bàn cờ và lượt chơi
 ```
 
-- `random`: AI dễ nhất
-- `minimax`: AI mạnh nhất (có thể điều chỉnh depth)
-- `hybrid`: AI vừa mạnh vừa khó đoán
+---
 
-## Tuỳ chỉnh độ khó
+## 🗂️ Cấu trúc project
 
-- Thay đổi giá trị `depth` trong các hàm AI để tăng/giảm độ khó.
-- Với hybrid, thay đổi `top_n` để điều chỉnh mức độ "ngẫu nhiên" của AI.
+```text
+chess-AI/
+├── main.py      # Giao diện game và điều khiển chính
+├── engine.py    # Logic bàn cờ, AI, đánh giá nước đi
+├── moves.py     # Xử lý nước đi
+├── assets/      # Hình ảnh quân cờ/tài nguyên game
+└── README.md
+```
 
-## Yêu cầu
+---
 
-- Python 3.x
-- arcade >= 3.0
+## 🚀 Chạy game
 
-## Chạy game
+### 1. Cài thư viện
+
+```bash
+pip install arcade
+```
+
+### 2. Chạy game
 
 ```bash
 python main.py
 ```
 
-## Thư mục
+---
 
-- `engine.py`: Chứa các thuật toán AI và logic cờ vua
-- `main.py`: Giao diện và điều khiển game
-- `assets/`: Ảnh quân cờ
+## ⚙️ Tùy chỉnh AI
+
+Trong `main.py`, bạn có thể thay đổi chế độ AI:
+
+```python
+AI_TYPE = "random"   # random | minimax | hybrid
+```
+
+Có thể điều chỉnh thêm:
+
+- `depth`: độ sâu tìm kiếm của Minimax
+- `top_n`: số nước đi tốt nhất dùng cho Hybrid AI
 
 ---
 
-Mọi thắc mắc hoặc góp ý, bạn có thể chỉnh sửa trực tiếp file hoặc liên hệ tác giả.
+## 🧭 Roadmap
+
+- [ ] Thêm menu chọn độ khó
+- [ ] Thêm highlight nước đi hợp lệ
+- [ ] Thêm âm thanh khi di chuyển/ăn quân
+- [ ] Tối ưu tốc độ Minimax
+- [ ] Thêm màn hình kết thúc ván
+- [ ] Thêm ảnh demo vào README
+
+---
+
+<div align="center">
+
+Một project kết hợp giữa game, thuật toán và AI cơ bản.  
+Author: [Nhữ Trung Hải](https://github.com/nhutrunghai)
+
+</div>
